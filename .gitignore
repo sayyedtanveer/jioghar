@@ -17,6 +17,7 @@ apps/jioghar-web/.angular/
 !.env.example
 appsettings.*.local.json
 appsettings.Local.json
+.local-private-vault/
 *.pem
 *.key
 *.pfx

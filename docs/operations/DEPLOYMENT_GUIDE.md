@@ -11,6 +11,25 @@
 - Production startup rejects demo adapters, default passwords, and seeded demo accounts (`BFR-061`).
 - All fee plans, tax rules (`Form 141` / GST), service zones, and retention schedules are effective-dated configuration in `Configuration`.
 
+## Render API hosting
+
+Create a Render Web Service from the JioGhar repository using the Docker runtime and the root [Dockerfile](../../Dockerfile). Render builds the image and the production API listens on port `10000`. Set the health check to `/health/live`. Configure these values in the service environment before triggering the first deploy.
+
+| Environment key | Value |
+| --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `ConnectionStrings__DefaultConnection` | Npgsql connection string for the dedicated hosted JioGhar PostgreSQL database. Use the database provider's TLS settings. |
+| `Storage__Provider` | `CloudflareR2` |
+| `Storage__CloudflareR2__AccountId` | Cloudflare account ID |
+| `Storage__CloudflareR2__BucketName` | Private JioGhar R2 bucket name |
+| `Storage__CloudflareR2__AccessKeyId` | R2 access key scoped to the private bucket |
+| `Storage__CloudflareR2__SecretAccessKey` | Matching R2 secret key |
+| `Cors__AllowedOrigins__0` | `https://jioghar.vercel.app` |
+
+Apply the approved production database schema before testing data-backed routes. Skip the development account and test-data scripts. `/health/live` confirms that the hosted process is responding. Verify the database separately with a successful data-backed public read. Verify the production OTP delivery path and authenticated access before connecting public login traffic.
+
+The hosted Angular client sends API requests to its own origin. Configure a Vercel rewrite for `/api/v1/:path*` to the verified Render API HTTPS origin so web cookie authentication and CSRF use the existing same-origin flow. The background worker is a separate host with its own service configuration.
+
 ## Backup & Restore (`NFR-005`: RPO <= 15m, RTO <= 4h)
 - Continuous PITR on PostgreSQL + versioned Blob Storage with soft-delete.
 - Restore rehearsal (`TAT-020`) must replay deletion tombstones and access revocations before serving traffic, and verify outbox idempotency.
