@@ -1,0 +1,4 @@
+@use '../../ui/src/lib/design';
+
+/* The discovery bottom sheet owns its scrolling; the page behind it must not move. */
+html:has(.live-discovery .preview-sheet[open]){overflow:hidden}

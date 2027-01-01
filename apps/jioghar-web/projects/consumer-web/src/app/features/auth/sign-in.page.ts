@@ -1,0 +1,2 @@
+export { SignInPageComponent } from 'auth';
+

@@ -1,0 +1,19 @@
+import {inject as injectLocale} from '@angular/core';
+import {LocaleService} from 'utilities';
+import {Component,DestroyRef,OnInit,computed,inject,signal} from '@angular/core';
+import {DatePipe} from '@angular/common';
+import {ActivatedRoute,RouterLink} from '@angular/router';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {of,switchMap} from 'rxjs';
+import {AuthStateService} from 'auth';
+import {JioGharApiClient} from 'api-client';
+import {OwnerVisitSummaryDto} from 'models';
+import {JgStatusPillComponent} from 'ui';
+@Component({standalone:true,imports:[DatePipe,RouterLink,JgStatusPillComponent],template:`<div class="jg-page" style="max-width:840px"><a [routerLink]="['/owner/properties',id]">Back to property</a><header class="jg-actions"><h1>{{i18n.t('transaction.propertyVisits')}}</h1><button class="jg-action-secondary" (click)="load()" [disabled]="loading()">{{i18n.t('common.refresh')}}</button></header><p class="jg-copy">Visit appointments requested for your property, as recorded by JioGhar.</p>@if(loading()){<p role="status">Checking property access and visits.</p>}@else if(error()){<section class="jg-state-error" role="alert">{{i18n.label(error())}}<button class="jg-action-secondary" (click)="load()">{{i18n.t('common.retry')}}</button></section>}@else if(allowed()){@for(v of visits();track v.id){<article class="jg-panel"><header class="jg-actions"><h2>{{v.slotStartUtc|date:'EEE, d MMM yyyy':'+0530'}}</h2><jg-status-pill [label]="v.status"/></header><p>{{v.slotStartUtc|date:'h:mm a':'+0530'}} - {{v.slotEndUtc|date:'d MMM, h:mm a':'+0530'}} IST</p><p>Field executive: {{v.assignedFieldExecUserId?'Assigned':'Not assigned'}}</p><p class="jg-muted-label">Visit reference: {{v.id}}</p></article>}@empty{<section class="jg-panel"><h2>No recorded visits</h2><p>New appointment records will appear here when available.</p></section>}<section class="jg-panel"><h2>Need to arrange or change a visit?</h2><p>Ask the assigned service team. Owner decision and availability controls require the authorized visit workflow.</p><a class="jg-action" routerLink="/support">Contact JioGhar support</a></section>}</div>`})
+export class OwnerVisitsPage implements OnInit{
+ readonly i18n=injectLocale(LocaleService);
+
+ private api=inject(JioGharApiClient);private auth=inject(AuthStateService);private route=inject(ActivatedRoute);private destroy=inject(DestroyRef);readonly id=this.route.snapshot.paramMap.get('id')??'';private data=signal<{user:string;gen:number;rows:OwnerVisitSummaryDto[]}|null>(null);private seq=0;readonly error=signal('');readonly loading=signal(false);
+ readonly allowed=computed(()=>{const d=this.data();return !!d&&d.user===this.auth.user()?.id&&d.gen===this.auth.sessionGeneration();});readonly visits=computed(()=>this.allowed()?this.data()?.rows??[]:[]);
+ ngOnInit(){this.load();}load(){const user=this.auth.user()?.id;const gen=this.auth.sessionGeneration();const seq=++this.seq;this.data.set(null);this.error.set('');this.loading.set(false);if(!user||!this.id||!this.auth.hasAnyRole(['Owner'])){this.error.set('Owner access is required.');return;}const active=()=>seq===this.seq&&user===this.auth.user()?.id&&gen===this.auth.sessionGeneration();this.loading.set(true);this.api.myListings().pipe(switchMap(rows=>active()&&Array.isArray(rows)&&rows.some(r=>r.id===this.id)?this.api.ownerVisits(this.id):of(null)),takeUntilDestroyed(this.destroy)).subscribe({next:rows=>{if(!active())return;this.loading.set(false);if(!Array.isArray(rows)||rows.some(v=>!v||typeof v.id!=='string'||typeof v.status!=='string'||!Number.isFinite(Date.parse(v.slotStartUtc))||Date.parse(v.slotEndUtc)<=Date.parse(v.slotStartUtc)||!Number.isFinite(Date.parse(v.slotEndUtc)))){this.error.set('Could not confirm the property visit records.');return;}this.data.set({user,gen,rows});},error:()=>{if(!active())return;this.loading.set(false);this.error.set('Could not load visits. Check your access and retry.');}});}
+}

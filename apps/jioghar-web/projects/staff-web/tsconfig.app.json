@@ -1,0 +1,24 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "paths": {
+      "api-client": ["projects/api-client/src/public-api.ts"],
+      "auth": ["projects/auth/src/public-api.ts"],
+      "models": ["projects/models/src/public-api.ts"],
+      "ui": ["projects/ui/src/public-api.ts"],
+      "utilities": ["projects/utilities/src/public-api.ts"]
+    },
+    "outDir": "../../out-tsc/app",
+    "types": []
+  },
+  "files": [
+    "src/main.ts"
+  ],
+  "include": [
+    "src/**/*.d.ts"
+  ]
+}
+

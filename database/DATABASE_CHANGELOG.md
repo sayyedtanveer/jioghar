@@ -1,0 +1,21 @@
+# JioGhar — Database Changelog
+
+| Date | Script(s) | Change Summary |
+|---|---|---|
+| 2026-12-30 | `0001`–`0016` | Initial PostgreSQL schema baseline generated from 10 EF Core `InitialCreate` migrations, plus prerequisite, dev seed, and validation scripts. |
+| 2026-12-30 | `0017` | Added `CommunicationsDbContext` (`notifications`, `device_push_tokens`). |
+| 2026-12-30 | `0018`–`0022` | Incremental Milestone 1–5 schema updates: `master_lookups`, `staff_profiles`, `account_restrictions`, `account_deletion_requests`, `saved_favorites`, `buyer_requirements`, `service_plans`, `service_quotes`, `mandates`, `checklist_requirements`, `document_access_grants`. |
+| 2026-12-30 | `0023`–`0026` | Incremental Milestone 4–9 schema updates: `lead_activities`, `contact_release_grants`, `key_custody_records`, `legal_review_cases`, `agreement_versions`, `loan_applications`, `external_funds_records`, `handover_records`, `rental_renewals`, `payment_orders`, `webhook_event_receipts`, `refunds`, `credit_notes`. |
+| 2026-12-30 | `0027` | Security remediation schema update: added `buyer_user_id` and `owner_user_id` columns on `deals.deals` for participant-level IDOR authorization. |
+| 2026-12-30 | `0028` | Milestone 2 Catalogue schema update: added `draft_step` and `draft_payload_json` on `catalogue.listings`, plus `listing_revisions` and `media_assets` tables. |
+| 2026-12-30 | `0029` | Milestone 9 Support schema update: added `assigned_staff_user_id` and `resolution_notes` on `support.tickets`. |
+| 2026-12-30 | `0030`–`0031` | Added comprehensive validation script (`0030`) and idempotent development test accounts seed (`0031`: `Administrator`, `Owner`, `BuyerTenant`, `RelationshipManager`, `FieldExecutive`). |
+| 2026-12-30 | `0032`–`0033` | Added `verification.identity_verification_cases`, `verification.co_owner_approvals`, and `communications.notification_preferences` (49 entity tables total). |
+| 2026-12-30 | `0034` | Added `case_id` column on `documents.document_versions` to link uploaded/reviewed document versions directly to case checklists (`ChecklistRequirement`). |
+| 2026-12-30 | `0035`–`0036` | Added `owner_independently_confirmed`, `confirmed_listing_version`, `owner_confirmed_at_utc` on `verification.broker_risk_cases`, `verification.representative_capacity_overrides`, `deals.society_configs`, and `deals.society_transfer_items` (52 entity tables total). |
+| 2026-12-30 | `0037`–`0039` | BRD V3.1 Part V (`SD-001`–`SD-035`): added `configuration.property_attribute_definitions`, `configuration.match_policy_versions`, `catalogue.listing_attribute_values`, `catalogue.listing_rental_terms`, `catalogue.saved_requirement_profiles`, `catalogue.property_tours`, `catalogue.tour_scenes`, `catalogue.tour_hotspots`, `catalogue.shared_shortlists`, `catalogue.shared_shortlist_members`, `catalogue.shared_shortlist_items`, `catalogue.shared_shortlist_comments`, `catalogue.locality_pois`, `catalogue.listing_insight_events`, immersive columns on `catalogue.media_assets`, and `communications.saved_search_alerts` (66 entity tables total). |
+| 2026-12-31 | `0040` | Added `parking_type`, `has_ramp`, and `amenities_json` columns on `catalogue.listing_rental_terms` for complete 17-category BRD V3.1 filtering. |
+| 2026-12-31 | `0041`–`0042` | Seeded 2nd disposable Admin/Reviewer (`+919000000010` / `admin2.dev@jioghar.local`) and added `catalogue.import_batches` for immutable authorized bulk property import. |
+| 2026-12-31 | `0043`–`0046` | BRD V3.2 Part VI (`BL-001`–`BL-024`): added `catalogue.owner_assistance_grants`, `crm.owner_intakes`, `crm.demand_sourcing_cases`, `crm.owner_referrals`, `configuration.outreach_campaigns`, `configuration.campaign_attribution_events`, and `billing.operating_cost_records` (75 entity tables total). |
+| 2026-12-31 | `0047` | Added `translations_json` (`jsonb`) on `configuration.property_attribute_definitions` for English, Hinglish (`hi-latn`), and Marathi (`mr`) attribute labels. |
+| 2026-12-31 | `0048` | Added Priority 3 commercial package lifecycle columns on `billing.service_plans` (`is_free_tier`, `visit_allowance`, `entitlements_json`, `additional_charges_json`, `cancellation_policy`, `refund_policy`, `effective_from_utc`, `effective_to_utc`, `is_retired`) and `billing.commercial_promo_rules` table (`ux_commercial_promo_code`). |

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JioGhar.SharedKernel</RootNamespace>
+  </PropertyGroup>
+</Project>

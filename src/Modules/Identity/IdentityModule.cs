@@ -1,0 +1,21 @@
+using JioGhar.Modules.Identity.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace JioGhar.Modules.Identity;
+
+public static class IdentityModule
+{
+    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connStr = configuration.GetConnectionString("DefaultConnection")
+            ?? "Host=localhost;Port=5432;Database=jioghar_dev;Username=jioghar;Password=<LOCAL_PASSWORD>";
+
+        services.AddDbContext<IdentityDbContext>(options =>
+            options.UseNpgsql(connStr, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "identity")));
+
+        return services;
+    }
+}

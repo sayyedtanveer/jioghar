@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JioGhar.Modules.Reporting</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\JioGhar.Infrastructure.Shared\JioGhar.Infrastructure.Shared.csproj" />
+  </ItemGroup>
+</Project>

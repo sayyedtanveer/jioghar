@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JioGhar.Modules.TrustAndVerification</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\JioGhar.Infrastructure.Shared\JioGhar.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\Identity\JioGhar.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Catalogue\JioGhar.Modules.Catalogue.csproj" />
+  </ItemGroup>
+</Project>

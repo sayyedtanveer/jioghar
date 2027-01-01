@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JioGhar.Modules.ServiceBilling</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\JioGhar.Infrastructure.Shared\JioGhar.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\OffersAndDeals\JioGhar.Modules.OffersAndDeals.csproj" />
+    <ProjectReference Include="..\Configuration\JioGhar.Modules.Configuration.csproj" />
+    <ProjectReference Include="..\Identity\JioGhar.Modules.Identity.csproj" />
+  </ItemGroup>
+</Project>

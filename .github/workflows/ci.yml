@@ -1,0 +1,41 @@
+name: JioGhar CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore JioGhar.sln
+      - name: Build
+        run: dotnet build JioGhar.sln --no-restore --configuration Release
+      - name: Test
+        run: dotnet test JioGhar.sln --no-build --configuration Release
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/jioghar-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: apps/jioghar-web/package-lock.json
+      - name: Install
+        run: npm ci --legacy-peer-deps
+      - name: Build Consumer Web
+        run: npx ng build consumer-web --configuration production
+      - name: Build Staff Web
+        run: npx ng build staff-web --configuration production

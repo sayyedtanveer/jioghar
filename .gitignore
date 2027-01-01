@@ -1,0 +1,38 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Node / Angular
+node_modules/
+apps/jioghar-web/dist/
+apps/jioghar-web/.angular/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Local.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local diagnostics and development output
+*.log
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

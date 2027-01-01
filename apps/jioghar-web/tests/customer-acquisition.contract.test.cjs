@@ -1,0 +1,16 @@
+const {describe,it}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const model='../projects/models/src/lib/customer-acquisition.ts';
+const {ownerIntakes,sourcingCases,createSourcingPayload,confirmsSourcing,activeDuplicate}=require(model);
+const actor='aaaaaaaa-1111-2222-3333-444444444444',id='bbbbbbbb-1111-2222-3333-444444444444',listing='cccccccc-1111-2222-3333-444444444444';
+const intake={id,ownerUserId:actor,status:4,transactionIntent:'Rent',locality:'Panvel',pincode:'410206',configuration:'2 BHK',indicativeAmountPaise:2500000,followUpAtUtc:'2027-01-02T10:00:00Z',linkedListingId:listing,verifiedContact:'private',idempotencyKey:'private'};
+const source={id,customerUserId:actor,status:4,transactionIntent:'Rent',localitiesJson:'["Panvel"]',maxBudgetPaise:2500000,configuration:'2 BHK',desiredTiming:'Immediate',linkedListingIdsJson:JSON.stringify([listing]),idempotencyKey:'private',internalNotes:'private'};
+describe('Customer acquisition contract safeguards',()=>{
+ it('uses the same projection on Angular and native',()=>{assert.equal(fs.readFileSync(path.resolve(__dirname,model),'utf8'),fs.readFileSync(path.resolve(__dirname,'../../jioghar-mobile/src/shared/api/customer-acquisition.ts'),'utf8'));});
+ it('projects own owner records only, strips sensitive fields and rejects invalid records',()=>{const rows=ownerIntakes([intake],actor);assert.equal(rows[0].status,'AssistanceScheduled');assert.equal(rows[0].listingId,listing);assert.equal('verifiedContact' in rows[0],false);assert.equal('idempotencyKey' in rows[0],false);assert.equal(ownerIntakes([{...intake,ownerUserId:id}],actor),null);assert.equal(ownerIntakes([intake,intake],actor),null);assert.equal(ownerIntakes([{...intake,indicativeAmountPaise:2.5}],actor),null);});
+ it('projects only matching customer, valid linkage and canonical status',()=>{const rows=sourcingCases([source],actor);assert.equal(rows[0].status,'SuitableMatchesAvailable');assert.deepEqual(rows[0].linkedListingIds,[listing]);assert.equal('internalNotes' in rows[0],false);assert.equal(sourcingCases([{...source,customerUserId:id}],actor),null);assert.equal(sourcingCases([{...source,linkedListingIdsJson:'["../private"]'}],actor),null);assert.equal(sourcingCases([{...source,status:99}],actor),null);});
+ it('requires separate consent and exact positive integer paise',()=>{assert.equal(createSourcingPayload('Rent','Panvel',2500000,2,'Immediate',false),null);assert.equal(createSourcingPayload('Rent','Panvel',1.1,2,'Immediate',true),null);assert.equal(createSourcingPayload('Rent','   ',2000,2,'Immediate',true),null);assert.equal(createSourcingPayload('Rent','Panvel',2500000,7,'Immediate',true),null);});
+ it('detects active duplicate and confirms exact persisted payload only',()=>{const p=createSourcingPayload('Rent','Panvel',2500000,2,'Immediate',true);const rows=sourcingCases([source],actor);assert.equal(activeDuplicate(rows,p),true);assert.equal(activeDuplicate(sourcingCases([{...source,status:11}],actor),p),false);assert.equal(confirmsSourcing(rows,id,p),true);assert.equal(confirmsSourcing(rows,listing,p),false);assert.equal(confirmsSourcing(rows,id,{...p,maxBudgetPaise:2500001}),false);});
+});

@@ -1,0 +1,10 @@
+const {describe,it}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const model='../projects/models/src/lib/own-ticket-detail.ts';const {ownTicketDetail}=require(model);
+const {supportCaseDetail}=require('../projects/staff-web/src/app/features/support-workspace-data.ts');const {managementActions}=require('../projects/staff-web/src/app/features/management-action-contract.ts');
+const id='aaaaaaaa-1111-2222-3333-444444444444',actor='bbbbbbbb-1111-2222-3333-444444444444',other='cccccccc-1111-2222-3333-444444444444';
+const row={id,raisedByUserId:actor,subject:'QA support',description:'Recorded issue',resolutionNotes:'Recorded resolution',status:'Resolved',category:'General',slaDueAtUtc:'2027-01-01T10:00:00Z',createdAt:'2026-12-31T10:00:00Z',assignedStaffUserId:null,linkedDealId:null,allowedActions:['reopen']};
+describe('Scoped support detail',()=>{
+ it('identical customer projection on web and native',()=>assert.equal(fs.readFileSync(path.resolve(__dirname,model),'utf8'),fs.readFileSync(path.resolve(__dirname,'../../jioghar-mobile/src/shared/api/own-ticket-detail.ts'),'utf8')));
+ it('requires own identity and selected case, ignores staff data',()=>{const own=ownTicketDetail(row,id,actor);assert.equal(own.resolutionNotes,'Recorded resolution');assert.equal('allowedActions' in own,false);assert.equal(ownTicketDetail(row,id,other),null);assert.equal(ownTicketDetail(row,other,actor),null);});
+ it('staff detail gates actions by latest current case allowlist',()=>{const d=supportCaseDetail(row,id);assert.equal(d.description,'Recorded issue');assert.equal(managementActions('support',d)[0].path.endsWith('/reopen'),true);assert.deepEqual(managementActions('support',{...d,allowedActions:[]}),[]);assert.equal(supportCaseDetail(row,other),null);assert.equal(supportCaseDetail({...row,allowedActions:['unknown']},id),null);assert.deepEqual(supportCaseDetail({...row,status:'Closed',allowedActions:['assign','resolve']},id).allowedActions,[]);});
+});

@@ -1,0 +1,23 @@
+# JioGhar — Backend & Database Progress Tracker
+
+> **Owner:** Dedicated Backend & Database Agent (`src/`, `tests/`, `contracts/`, `scripts/`)  
+> **Authoritative Spec:** `docs/brd/JioGhar_Master_Implementation_BRD_v3.0.md`
+
+| Batch | Module(s) | Domain | DB / Migration | API | Tests | Blocker |
+|---|---|---|---|---|---|---|
+| **Batch 1** | `Configuration`, `Identity`, `CompanyCompliance` | Implemented | DbContexts ready; Migrations pending `dotnet-ef` | Implemented (`Auth`, `MobileAuth`, `ServiceZones`, `CompanyCompliance`) | Unit + Integration passing | Local PostgreSQL credentials (`user-secrets`) |
+| **Batch 2** | `Catalogue`, `TrustAndVerification` | Implemented | DbContexts ready | Implemented (`Listings`, `Risk`) | Unit + Integration (401) passing | Representative controls (`/representative/*`) next |
+| **Batch 3** | `CRM`, `Visits`, `Communications` | `CRM` & `Visits` Implemented | `CrmDbContext` & `VisitsDbContext` ready | `LeadsController`, `VisitsController` implemented | Pending DB Integration | `CommunicationsDbContext` & notifications next |
+| **Batch 4** | `OffersAndDeals`, `Documents` | Core Implemented | `OffersAndDealsDbContext`, `DocumentsDbContext` + Migrations | `OffersController`, `DealsController`, `DocumentsController` | Unit Tested | Restricted sharing grants & `G0`–`G6` checklist engine next |
+| **Batch 5** | `OffersAndDeals` (Legal & Loans) | `LoansController` (Eligibility) | Pending | `POST /loan/eligibility` implemented | Integration Tested | Lender comparison, checklist, application, legal findings next |
+| **Batch 6** | `ServiceBilling` | `ServiceInvoice` Implemented | `ServiceBillingDbContext` + Migration | `BillingController` implemented | Unit Tested | Quotes, payment orders, Razorpay webhook dedupe, refunds next |
+| **Batch 7** | `OffersAndDeals` (Handover, Society, Rental) | `SocietyTransferItem` | `OffersAndDealsDbContext` + Migration | `SocietyTransferController`, `PostPossessionController` implemented | Pending DB | Rental renewal/exit & society item status update next |
+| **Batch 8** | `Support`, `Reporting`, `Communications` | `SupportTicket` Implemented | `SupportDbContext` + Migration | `SupportController` implemented | Pending DB | `CommunicationsDbContext`, `Reporting` projections, Outbox worker next |
+
+## Latest Checkpoint Update (2026-12-31 — Priorities 1–5 Admin & Commercial Completion)
+- **Admin & Commercial Completion:** Implemented all remaining Priority 1–5 capabilities in `AdminModuleCompletionController.cs`, `QuotesController.cs`, `ServicePlan`, and `CommercialPromoRule` (`docs/planning/ADMIN_BACKEND_COMPLETION.md`).
+- **Database Scripts (`database/`):** Executed **42 ordered SQL scripts (`0001`–`0042`)** on `jioghar_dev` (**11 schemas**, **68 tables**, **33 applied migrations**). Generated **6 incremental scripts (`0043`–`0048`)** for BRD V3.2, Multilingual, and Priority 3 Commercial Packages/Promos — **Pending Manual Execution** by developer.
+- **Verified Tests:** `2 ArchitectureTests + 41 UnitTests + 26 IntegrationTests = 69/69 passing` (`0` failed, `0` skipped).
+- **Security Remediation & Runtime Readiness:** Remediated mobile Bearer auth (`MobileTokenSigner` + `JioGharSmart` policy scheme), `GET /api/v1/auth/csrf`, `CookieCsrfValidationFilter`, `GET /api/v1/auth/me`, Razorpay raw-body HMAC-SHA256 webhook verification & refund balance enforcement, Deal participant IDOR (`buyer_user_id`/`owner_user_id` + migration `0027`), server-side G0–G6 gate evaluation, Document grant view/expiry/revocation, CRM RM/owner authorization + contact-release revocation, Visit published-listing & key-custody ownership checks, compliance export `AuditEvent`, and Swashbuckle `IFormFile` OpenAPI fix (`/swagger/v1/swagger.json` verified `200 OK`).
+- **Milestones 2–10 Expansion:** Added `GET /listings/{id}`, `PUT /listings/{id}/draft` (`ListingRevision`), `MediaAsset` upload/list, `pause`/`withdraw`/`reconfirm`/`request-changes`, duplicate-property check, G1/BrokerRisk publication gates (migration `0028`), `BuyerDiscoveryController` `/compare` & `/requirements`, `VisitsController` `/reschedule`, `/cancel`, `/field-agenda`, `OffersController` `/my`, `/counter`, `/reject`, `/withdraw`, `SupportController` `/queue`, `/assign`, `/resolve` (migration `0029`), and `ReportingController` `/revenue`, `/sla`, `/export`.
+- **PostgreSQL `jioghar_dev` Status:** Connectivity verified on `localhost:5432` as `jioghar` (`PostgreSQL 17.5`), `UserSecretsId` configured for both `JioGhar.Api` and `JioGhar.Worker` (`ConnectionStrings:DefaultConnection`). Scripts `0003`–`0029` remain pending manual execution by the developer.

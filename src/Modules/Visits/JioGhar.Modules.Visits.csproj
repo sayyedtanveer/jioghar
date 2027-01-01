@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JioGhar.Modules.Visits</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\JioGhar.Infrastructure.Shared\JioGhar.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\Identity\JioGhar.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Catalogue\JioGhar.Modules.Catalogue.csproj" />
+    <ProjectReference Include="..\Configuration\JioGhar.Modules.Configuration.csproj" />
+  </ItemGroup>
+</Project>

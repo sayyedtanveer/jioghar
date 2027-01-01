@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: jioghar-postgres
+    environment:
+      POSTGRES_DB: jioghar_dev
+      POSTGRES_USER: jioghar
+      POSTGRES_PASSWORD: jioghar_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - jioghar_pg_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/01-init-schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jioghar -d jioghar_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  jioghar_pg_data:

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>JioGhar.UnitTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\JioGhar.SharedKernel\JioGhar.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\JioGhar.Infrastructure.Shared\JioGhar.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Configuration\JioGhar.Modules.Configuration.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\JioGhar.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalogue\JioGhar.Modules.Catalogue.csproj" />
+    <ProjectReference Include="..\..\src\Modules\TrustAndVerification\JioGhar.Modules.TrustAndVerification.csproj" />
+    <ProjectReference Include="..\..\src\Modules\OffersAndDeals\JioGhar.Modules.OffersAndDeals.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Documents\JioGhar.Modules.Documents.csproj" />
+    <ProjectReference Include="..\..\src\Modules\ServiceBilling\JioGhar.Modules.ServiceBilling.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Support\JioGhar.Modules.Support.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Visits\JioGhar.Modules.Visits.csproj" />
+  </ItemGroup>
+</Project>
