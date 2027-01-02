@@ -33,3 +33,19 @@ The hosted Angular client sends API requests to its own origin. Configure a Verc
 ## Backup & Restore (`NFR-005`: RPO <= 15m, RTO <= 4h)
 - Continuous PITR on PostgreSQL + versioned Blob Storage with soft-delete.
 - Restore rehearsal (`TAT-020`) must replay deletion tombstones and access revocations before serving traffic, and verify outbox idempotency.
+
+## Hosted QA OTP allowlist (not production)
+
+In an explicitly named QA environment, the existing `Security__QaOtp__Target` setting accepts
+one to ten distinct, comma-separated exact mobile targets. Use canonical international format
+matching the seeded test accounts, with no quotes or backticks. A single target remains supported.
+Do not include real customer accounts, wildcards, or duplicate entries. The existing
+`Security__QaOtp__Code` stays in secret configuration; never commit or disclose its value.
+The override is disabled outside QA, and must be disabled before production deployment.
+Removing a target invalidates its outstanding QA challenges. Normal role checks, OTP expiry,
+attempt limits, replay protection, and document/publication gates are unchanged.
+
+Before release verify separate owner, reviewer, buyer/tenant and operations roles. Submit only
+labelled synthetic QA listings through the owner workflow; require genuine QA evidence, independent
+review, owner approval, mandate and compliance gates before publishing. No direct database
+status overrides. The test records must not be presented as genuine market listings.

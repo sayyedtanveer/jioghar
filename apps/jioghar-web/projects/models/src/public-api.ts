@@ -83,6 +83,19 @@ export interface OwnerDraftProgress {
   areaUnit: string;
 }
 
+export interface ListingReviewQueueItemDto {
+  listingId: string;
+  headline: string;
+  locality: string;
+  pincode: string;
+  category: string;
+  transactionType: string;
+  askingAmountPaise: number;
+  status: 'Verification' | 'ReadyForOwnerApproval';
+  version: number;
+  updatedAt: string;
+}
+
 export interface RiskQueueItemDto {
   id: string;
   listingId: string;
