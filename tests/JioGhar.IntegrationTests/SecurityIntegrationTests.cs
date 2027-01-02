@@ -6,6 +6,8 @@ using System.Text;
 using FluentAssertions;
 using JioGhar.Api.Authorization;
 using JioGhar.Api.Controllers;
+using JioGhar.Modules.Catalogue.Domain;
+using JioGhar.SharedKernel;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -113,6 +115,40 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
         return verJson.GetProperty("accessToken").GetString()!;
     }
 
+    // Each listing-dependent test creates its own draft through the authenticated
+    // API. The isolated CI database contains accounts and service zones, not pre-existing listings.
+    private static async Task<Guid> CreateOwnerDraftAsync(HttpClient client)
+    {
+        var unique = Guid.NewGuid().ToString("N");
+        using var response = await client.PostAsJsonAsync("/api/v1/listings", new CreateListingDraftRequest(
+            BuildingOrSocietyName: $"Integration Test Society {unique}",
+            Locality: "Bandra West",
+            Pincode: "400050",
+            PrivateUnitNumber: "101",
+            Category: PropertyCategory.ResidentialApartment,
+            AreaValue: 650,
+            AreaBasis: AreaBasis.Carpet,
+            AreaUnit: AreaUnit.SqFt,
+            ApproxLatitude: 19.06,
+            ApproxLongitude: 72.83,
+            TransactionType: TransactionType.Rent,
+            AskingAmountPaise: 2_500_000,
+            Headline: "Integration test draft"));
+        response.StatusCode.Should().Be(HttpStatusCode.Created,
+            "the authenticated owner needs a fresh draft for this test");
+        var created = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        var listingId = created.GetProperty("id").GetGuid();
+        listingId.Should().NotBeEmpty();
+        created.GetProperty("status").GetString().Should().Be("Draft");
+
+        using var myRes = await client.GetAsync("/api/v1/listings/my");
+        myRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var listings = await myRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        listings.EnumerateArray().Select(item => item.GetProperty("id").GetGuid())
+            .Should().Contain(listingId, "the created draft must belong to the authenticated owner");
+        return listingId;
+    }
+
     [Fact]
     public async Task System_AppPolicy_And_SpecialistCatalogue_Should_Return_OK()
     {
@@ -133,14 +169,11 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
         var token = await LoginMobileAsync(client, "+919000000002");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        var myRes = await client.GetAsync("/api/v1/listings/my");
-        myRes.EnsureSuccessStatusCode();
-        var myArr = await myRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        var listingId = myArr[0].GetProperty("id").GetGuid();
+        var listingId = await CreateOwnerDraftAsync(client);
 
         var res = await client.PutAsJsonAsync($"/api/v1/listings/{listingId}/draft", new
         {
-            step = 1,
+            draftStep = 1,
             draftPayloadJson = "{}"
         });
         ((int)res.StatusCode).Should().Be(428);
@@ -170,10 +203,7 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
         using var client = factory.WithWebHostBuilder(b => b.UseSetting("environment", "Development")).CreateClient();
         var ownerToken = await LoginMobileAsync(client, "+919000000002");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
-        var myRes = await client.GetAsync("/api/v1/listings/my");
-        myRes.EnsureSuccessStatusCode();
-        var myArr = await myRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        var listingId = myArr[0].GetProperty("id").GetGuid();
+        var listingId = await CreateOwnerDraftAsync(client);
 
         var token = await LoginMobileAsync(client, "+919000000003");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -286,10 +316,7 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
         // 5. Flat 800x600 photo rejected as 360 panorama (SD-017)
         var ownerToken = await LoginMobileAsync(client, "+919000000002");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
-        var myRes = await client.GetAsync("/api/v1/listings/my");
-        myRes.EnsureSuccessStatusCode();
-        var myArr = await myRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        var listingId = myArr[0].GetProperty("id").GetGuid();
+        var listingId = await CreateOwnerDraftAsync(client);
 
         var badPano = await client.PostAsJsonAsync($"/api/v1/listings/{listingId}/media/register", new
         {
@@ -333,10 +360,7 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
 
         var ownerToken = await LoginMobileAsync(client, "+919000000002");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
-        var myRes = await client.GetAsync("/api/v1/listings/my");
-        myRes.EnsureSuccessStatusCode();
-        var myArr = await myRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        var listingId = myArr[0].GetProperty("id").GetGuid();
+        var listingId = await CreateOwnerDraftAsync(client);
 
         var sessionRes = await client.PostAsync($"/api/v1/listings/{listingId}/media/upload-session?mediaKind=panorama_360", null);
         sessionRes.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -365,31 +389,30 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
         // Upload real PNG binary as Owner -> Download as Owner (200 image/png) -> Download unauth (403)
         var ownerToken = await LoginMobileAsync(client, "+919000000002");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
-        var myRes = await client.GetAsync("/api/v1/listings/my");
-        myRes.EnsureSuccessStatusCode();
-        var listingId = (await myRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>())[0].GetProperty("id").GetGuid();
+        var listingId = await CreateOwnerDraftAsync(client);
 
         using var form = new MultipartFormDataContent();
-        var pngBytes = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13 };
+        // Complete 1x1 PNG fixture, not merely the PNG signature.
+        var pngBytes = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXFAAAAAASUVORK5CYII=");
         var fileContent = new ByteArrayContent(pngBytes);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         form.Add(fileContent, "file", "thumb.png");
         form.Add(new StringContent("photo"), "mediaKind");
 
         var upRes = await client.PostAsync($"/api/v1/listings/{listingId}/media/upload", form);
-        if (upRes.IsSuccessStatusCode)
-        {
-            upRes.StatusCode.Should().Be(HttpStatusCode.Created);
-            var mediaId = (await upRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        upRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var mediaId = (await upRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        mediaId.Should().NotBeEmpty();
 
-            var ownerDl = await client.GetAsync($"/api/v1/media/{mediaId}/download?variant=thumbnail");
-            ownerDl.StatusCode.Should().Be(HttpStatusCode.OK);
-            ownerDl.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        var ownerDl = await client.GetAsync($"/api/v1/media/{mediaId}/download?variant=thumbnail");
+        ownerDl.StatusCode.Should().Be(HttpStatusCode.OK);
+        ownerDl.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await ownerDl.Content.ReadAsByteArrayAsync()).Should().Equal(pngBytes);
 
-            client.DefaultRequestHeaders.Authorization = null;
-            var publicDl = await client.GetAsync($"/api/v1/media/{mediaId}/download");
-            publicDl.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        }
+        client.DefaultRequestHeaders.Authorization = null;
+        var publicDl = await client.GetAsync($"/api/v1/media/{mediaId}/download");
+        publicDl.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
