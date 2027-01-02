@@ -135,6 +135,33 @@ public sealed class ListingsController(
         return Ok(new { page = safePage, pageSize = safeSize, totalCount, items });
     }
 
+    // Submitted listings must be discoverable before a broker-risk case has been scored.
+    // Drafts and published records are intentionally excluded; this grants no approval authority.
+    [HttpGet("review-queue")]
+    [Authorize(Roles = "VerificationReviewer,OperationsManager")]
+    public async Task<IActionResult> ReviewQueue(CancellationToken ct)
+    {
+        var rows = await (from l in db.Listings.AsNoTracking()
+                          join p in db.Properties.AsNoTracking() on l.PropertyId equals p.Id
+                          where l.Status == ListingStatus.Verification ||
+                                l.Status == ListingStatus.ReadyForOwnerApproval
+                          orderby l.UpdatedAt descending, l.Id
+                          select new { l, p }).Take(100).ToListAsync(ct);
+        return Ok(rows.Select(x => new
+        {
+            ListingId = x.l.Id,
+            x.l.Headline,
+            x.p.Locality,
+            x.p.Pincode,
+            Category = x.p.Category.ToString(),
+            TransactionType = x.l.TransactionType.ToString(),
+            AskingAmountPaise = x.l.AskingAmount.Paise,
+            Status = x.l.Status.ToString(),
+            x.l.Version,
+            x.l.UpdatedAt
+        }));
+    }
+
     [HttpGet("{listingId:guid}/staff-detail")]
     [Authorize(Roles = "Administrator,OperationsManager,ListingModerator,DocumentReviewer,LegalReviewer,RelationshipManager,FieldExecutive")]
     public async Task<IActionResult> StaffDetail(Guid listingId, CancellationToken ct)
