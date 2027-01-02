@@ -24,8 +24,9 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Production startup guard per BRD Section G.1 & BFR-061
-if (builder.Environment.IsProduction() &&
+// Production-grade startup guard for hosted Production and QA deployments.
+// QA must not relax the existing BRD Section G.1 / BFR-061 adapter controls.
+if ((builder.Environment.IsProduction() || builder.Environment.IsEnvironment("QA")) &&
     builder.Configuration.GetValue<bool>("Security:StartupGuard:AllowDemoAdapters"))
 {
     throw new InvalidOperationException("Production startup blocked: AllowDemoAdapters cannot be true in Production.");
@@ -38,6 +39,7 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddSingleton(new OtpChallengeCodeService(builder.Environment, builder.Configuration));
 builder.Services.AddJioGharSharedInfrastructure();
 
 var storageProvider = builder.Configuration["Storage:Provider"] ?? "Local";
