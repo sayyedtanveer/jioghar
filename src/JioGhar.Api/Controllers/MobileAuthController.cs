@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using JioGhar.Api.Authorization;
 using JioGhar.Application.Abstractions;
 using JioGhar.Modules.Identity.Domain;
 using JioGhar.Modules.Identity.Infrastructure.Persistence;
@@ -24,7 +25,8 @@ public sealed record MobileAuthTokenResponse(
 public sealed class MobileAuthController(
     IdentityDbContext db,
     IDateTimeProvider dateTimeProvider,
-    IConfiguration configuration) : ControllerBase
+    IConfiguration configuration,
+    OtpChallengeCodeService otpCodes) : ControllerBase
 {
     [HttpPost("otp/verify")]
     [AllowAnonymous]
@@ -33,7 +35,7 @@ public sealed class MobileAuthController(
         var challenge = await db.OtpChallenges.FirstOrDefaultAsync(c => c.Id == req.ChallengeId, ct);
         if (challenge is null) return NotFound(new ProblemDetails { Title = "Challenge not found", Status = 404 });
 
-        if (!challenge.TryVerify(Sha256Hex(req.Code.Trim()), dateTimeProvider.UtcNow, out var failureCode))
+        if (!otpCodes.TryVerify(challenge, req.Code, dateTimeProvider.UtcNow, out var failureCode))
         {
             await db.SaveChangesAsync(ct);
             return BadRequest(new ProblemDetails { Title = "OTP verification failed", Status = 400, Detail = failureCode });

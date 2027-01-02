@@ -1,6 +1,5 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
+using JioGhar.Api.Authorization;
 using JioGhar.Application.Abstractions;
 using JioGhar.Modules.Identity.Domain;
 using JioGhar.Modules.Identity.Infrastructure.Persistence;
@@ -24,7 +23,7 @@ public sealed class AuthController(
     IdentityDbContext db,
     IDateTimeProvider dateTimeProvider,
     ICurrentUser currentUser,
-    IHostEnvironment environment) : ControllerBase
+    OtpChallengeCodeService otpCodes) : ControllerBase
 {
     [HttpPost("otp/challenge")]
     [AllowAnonymous]
@@ -34,8 +33,7 @@ public sealed class AuthController(
             return BadRequest(new ProblemDetails { Title = "Target is required", Status = 400 });
 
         var target = request.MobileOrEmail.Trim();
-        var code = environment.IsDevelopment() ? "123456" : RandomNumberGenerator.GetInt32(100000, 999999).ToString();
-        var hash = HashCode(code);
+        var (hash, devOnlyOtpHint) = otpCodes.Issue(target);
 
         var challenge = OtpChallenge.Create(target, request.Channel, hash, dateTimeProvider.UtcNow, TimeSpan.FromMinutes(5));
         db.OtpChallenges.Add(challenge);
@@ -46,7 +44,7 @@ public sealed class AuthController(
             challenge.Id,
             masked,
             challenge.ExpiresAtUtc,
-            environment.IsDevelopment() ? code : null));
+            devOnlyOtpHint));
     }
 
     [HttpPost("otp/verify")]
@@ -57,7 +55,7 @@ public sealed class AuthController(
         if (challenge is null)
             return NotFound(new ProblemDetails { Title = "Challenge not found", Status = 404 });
 
-        if (!challenge.TryVerify(HashCode(request.Code.Trim()), dateTimeProvider.UtcNow, out var failureCode))
+        if (!otpCodes.TryVerify(challenge, request.Code, dateTimeProvider.UtcNow, out var failureCode))
         {
             await db.SaveChangesAsync(ct);
             return BadRequest(new ProblemDetails
@@ -164,6 +162,4 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    private static string HashCode(string raw) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
 }
