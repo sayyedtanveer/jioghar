@@ -117,7 +117,7 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
 
     // Each listing-dependent test creates its own draft through the authenticated
     // API. The isolated CI database contains accounts and service zones, not pre-existing listings.
-    private static async Task<Guid> CreateOwnerDraftAsync(HttpClient client)
+    private static async Task<Guid> CreateOwnerDraftAsync(HttpClient client, TransactionType intent = TransactionType.Rent)
     {
         var unique = Guid.NewGuid().ToString("N");
         using var response = await client.PostAsJsonAsync("/api/v1/listings", new CreateListingDraftRequest(
@@ -131,7 +131,7 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
             AreaUnit: AreaUnit.SqFt,
             ApproxLatitude: 19.06,
             ApproxLongitude: 72.83,
-            TransactionType: TransactionType.Rent,
+            TransactionType: intent,
             AskingAmountPaise: 2_500_000,
             Headline: "Integration test draft"));
         response.StatusCode.Should().Be(HttpStatusCode.Created,
@@ -147,6 +147,52 @@ public sealed class SecurityIntegrationTests(WebApplicationFactory<Program> fact
         listings.EnumerateArray().Select(item => item.GetProperty("id").GetGuid())
             .Should().Contain(listingId, "the created draft must belong to the authenticated owner");
         return listingId;
+    }
+
+    [Theory]
+    [InlineData(TransactionType.Sale)]
+    [InlineData(TransactionType.Rent)]
+    public async Task SubmittedListings_AppearForReviewer_ButDraftAndPublicAccessRemainRestricted(TransactionType intent)
+    {
+        using var client = factory.WithWebHostBuilder(b => b.UseSetting("environment", "Development")).CreateClient();
+        var ownerToken = await LoginMobileAsync(client, "+919000000002");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
+        var listingId = await CreateOwnerDraftAsync(client, intent);
+        (await client.GetAsync("/api/v1/listings/review-queue")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var reviewerToken = await LoginMobileAsync(client, "+919000000010");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", reviewerToken);
+        using var before = await client.GetAsync("/api/v1/listings/review-queue");
+        before.StatusCode.Should().Be(HttpStatusCode.OK);
+        var draftRows = await before.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        draftRows.EnumerateArray().Select(x => x.GetProperty("listingId").GetGuid()).Should().NotContain(listingId);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
+        using var draft = await client.GetAsync($"/api/v1/listings/{listingId}");
+        draft.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var submit = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/listings/{listingId}/submit");
+        submit.Headers.TryAddWithoutValidation("If-Match", draft.Headers.ETag!.Tag);
+        using var response = await client.SendAsync(submit);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", reviewerToken);
+        using var after = await client.GetAsync("/api/v1/listings/review-queue");
+        after.StatusCode.Should().Be(HttpStatusCode.OK);
+        var submittedRows = await after.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        var item = submittedRows.EnumerateArray().Single(x => x.GetProperty("listingId").GetGuid() == listingId);
+        item.GetProperty("status").GetString().Should().Be("Verification");
+        item.GetProperty("transactionType").GetString().Should().Be(intent.ToString());
+        item.TryGetProperty("privateUnitNumber", out _).Should().BeFalse();
+        item.TryGetProperty("primaryOwnerUserId", out _).Should().BeFalse();
+        using var gates = await client.GetAsync($"/api/v1/documents/gates/{listingId}?gate=G1");
+        gates.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await gates.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("passed").GetBoolean().Should().BeFalse();
+
+        client.DefaultRequestHeaders.Authorization = null;
+        (await client.GetAsync("/api/v1/listings/review-queue")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var search = await client.GetAsync("/api/v1/listings/search");
+        search.StatusCode.Should().Be(HttpStatusCode.OK);
+        var publicRows = await search.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        publicRows.EnumerateArray().Select(x => x.GetProperty("listingId").GetGuid()).Should().NotContain(listingId);
     }
 
     [Fact]

@@ -67,6 +67,61 @@ public sealed class QaOtpChallengeCodeTests
     }
 
     [Fact]
+    public void MultipleQaTargets_AuthenticateIndependently_WithoutBroadeningScope()
+    {
+        const string reviewer = "+919000000010";
+        const string buyer = "+919000000003";
+        const string unrelated = "+919000000097";
+        var service = CreateService("QA", target: $"{TestTarget}, {reviewer},{buyer}");
+
+        foreach (var target in new[] { TestTarget, reviewer, buyer })
+        {
+            var issue = service.Issue(target);
+            Assert.StartsWith("QA:v1:", issue.CodeHash);
+            Assert.Null(issue.DevOnlyOtpHint);
+            var challenge = OtpChallenge.Create(target, "sms", issue.CodeHash, Now, TimeSpan.FromMinutes(5));
+            Assert.True(service.TryVerify(challenge, TestCode, Now, out _));
+            Assert.False(service.TryVerify(challenge, TestCode, Now, out var failure));
+            Assert.Equal("OTP_ALREADY_USED", failure);
+        }
+
+        Assert.False(service.Issue(unrelated).CodeHash.StartsWith("QA:v1:", StringComparison.Ordinal));
+        var marker = service.Issue(TestTarget).CodeHash;
+        Assert.False(service.TryVerify(OtpChallenge.Create(unrelated, "sms", marker, Now, TimeSpan.FromMinutes(5)),
+            TestCode, Now, out var rejected));
+        Assert.Equal("OTP_INVALID", rejected);
+    }
+
+    [Fact]
+    public void RemovingQaTarget_InvalidatesPreviouslyIssuedChallenge()
+    {
+        const string reviewer = "+919000000010";
+        var oldService = CreateService("QA", target: $"{TestTarget},{reviewer}");
+        var challenge = OtpChallenge.Create(reviewer, "sms", oldService.Issue(reviewer).CodeHash, Now, TimeSpan.FromMinutes(5));
+        Assert.False(CreateService("QA", target: TestTarget).TryVerify(challenge, TestCode, Now, out var failure));
+        Assert.Equal("OTP_INVALID", failure);
+    }
+
+    [Theory]
+    [InlineData("+919000000099,")]
+    [InlineData(",+919000000099")]
+    [InlineData("+919000000099,,+919000000010")]
+    [InlineData("+919000000099,any")]
+    [InlineData("+919000000099,+919000000099")]
+    public void MalformedOrDuplicateTargetLists_FailClosed(string targets)
+    {
+        Assert.Throws<InvalidOperationException>(() => CreateService("QA", target: targets));
+    }
+
+    [Fact]
+    public void MultipleQaTargets_AreIgnoredOutsideQa()
+    {
+        var service = CreateService("Production", target: $"{TestTarget},+919000000010");
+        Assert.False(service.Issue(TestTarget).CodeHash.StartsWith("QA:v1:", StringComparison.Ordinal));
+        Assert.False(service.Issue("+919000000010").CodeHash.StartsWith("QA:v1:", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Development_RetainsExistingTestHint_AndCannotVerifyQaChallenge()
     {
         var service = CreateService("Development");
