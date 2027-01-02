@@ -54,15 +54,15 @@ import { JgComplianceBannerComponent } from 'ui';
     @media(min-width:900px){.jg-desktop-nav{display:flex}.jg-mobile-bottom-nav{display:none}.jg-main{padding:26px 36px 48px}.jg-footer{padding-bottom:0}}
 
     /* 01/05 reference shell, with the explicitly requested language control. */
-    :host{background:#f7f7f2;--jg-bg-canvas:#f7f7f2;--jg-border-subtle:#e1e5de;--jg-text-secondary:#53676a;--jg-radius-control:8px;--jg-radius-card:13px}
-    .jg-topbar{background:#fff;border-bottom:1px solid #e1e5de;box-shadow:none;backdrop-filter:none}
+    :host{background:radial-gradient(ellipse at 72% 0%,#e9f2e8 0,transparent 42%),var(--jg-bg-canvas)}
+    .jg-topbar{background:#fff;border-bottom:1px solid var(--jg-border-subtle);box-shadow:var(--jg-shadow-soft)}@supports(backdrop-filter:blur(12px)){.jg-topbar{background:var(--jg-surface-glass);backdrop-filter:blur(12px)}}
     .nav-inner{height:72px;max-width:1280px;padding:0 28px;gap:16px}
-    .jg-brand{font-weight:750;letter-spacing:-1px;font-size:23px;gap:9px}.jg-brand-mark{border-radius:10px;background:#136b60;box-shadow:none;width:35px;height:35px}.brand-dot{color:#136b60}
+    .jg-brand{font-weight:750;letter-spacing:-1px;font-size:23px;gap:9px}.jg-brand-mark{border-radius:10px;background:var(--jg-color-primary);box-shadow:inset 0 -2px var(--jg-brand-gold);width:36px;height:36px}.brand-dot{color:#136b60}
     .jg-desktop-nav{gap:8px;flex-wrap:wrap;justify-content:center}.jg-desktop-nav a{color:#142d35;border-radius:9px;padding:10px 14px;border:1px solid transparent;font-size:14px;white-space:normal}.jg-desktop-nav a.is-active{background:#dcece6;color:#136b60;border-color:#adcfc2}
-    .jg-auth-actions{display:flex;align-items:center;gap:10px;min-width:0}.owner-header{font-size:14px;font-weight:650;text-decoration:none;color:#142d35;white-space:nowrap}.jg-btn-primary{background:#136b60;border-radius:9px;box-shadow:none;min-height:44px;white-space:normal;text-align:center}
-    .jg-main{max-width:1240px;padding:0 28px 36px}.jg-footer{background:#f7f7f2;border-top:1px solid #e1e5de}.jg-footer>div{max-width:1240px;padding:23px 28px}.jg-mobile-bottom-nav{height:auto;min-height:66px;background:#fff;box-shadow:none;border-color:#e1e5de;backdrop-filter:none}.jg-mobile-bottom-nav a{border-radius:0;padding:4px;line-height:1.25;text-align:center;overflow-wrap:anywhere}.jg-mobile-bottom-nav a.is-active{background:transparent;color:#136b60}
+    .jg-auth-actions{display:flex;align-items:center;gap:10px;min-width:0}.owner-header{font-size:14px;font-weight:650;text-decoration:none;color:#142d35;white-space:nowrap}.jg-btn-primary{background:var(--jg-color-primary);border-radius:var(--jg-radius-control);box-shadow:none;min-height:44px;white-space:normal;text-align:center}
+    .jg-main{max-width:1240px;padding:0 28px 36px}.jg-footer{background:#f7f7f2;border-top:1px solid #e1e5de}.jg-footer>div{max-width:1240px;padding:23px 28px}.jg-mobile-bottom-nav{height:auto;min-height:66px;background:#fff;box-shadow:none;border-color:#e1e5de;backdrop-filter:none}.jg-mobile-bottom-nav a{border-radius:0;padding:4px;font-size:var(--jg-type-caption);line-height:1.25;text-align:center;overflow-wrap:anywhere}.jg-mobile-bottom-nav a.is-active{background:transparent;color:#136b60}
     @media(max-width:1000px){.owner-header{display:none}.nav-inner{gap:12px}}
-    @media(max-width:650px){.nav-inner{height:60px;padding:0 16px;gap:8px}.jg-brand{font-size:21px;gap:7px}.jg-brand-mark{width:32px;height:32px}.jg-btn-primary{min-height:36px;font-size:12px;padding:7px 10px}.jg-main{padding:0 16px 28px}.jg-footer>div{padding:18px 16px}.jg-auth-actions{gap:6px}}
+    @media(max-width:650px){.nav-inner{height:60px;padding:0 16px;gap:8px}.jg-brand{font-size:21px;gap:7px}.jg-brand-mark{width:32px;height:32px}.jg-btn-primary{min-height:44px;font-size:var(--jg-type-caption);padding:8px}.jg-main{padding:0 16px 28px}.jg-footer>div{padding:18px 16px}.jg-auth-actions{gap:6px}}
     @media(max-width:360px){.jg-brand{font-size:18px}.jg-brand-mark{width:29px;height:29px}.jg-auth-actions{gap:4px}.jg-btn-primary{padding:7px}}
     :host-context(html[lang="mr-IN"]){font-family:"Nirmala UI","Noto Sans Devanagari",system-ui,sans-serif}
   `]

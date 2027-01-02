@@ -9,16 +9,67 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: jioghar_test
+          POSTGRES_USER: postgres
+          # Disposable, job-scoped credential; never used outside the CI service.
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jioghar_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: Initialize isolated integration database
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          set -euo pipefail
+          app_password="$(openssl rand -hex 32)"
+          echo "::add-mask::$app_password"
+
+          # All initialization commands target only the fresh, job-local container.
+          docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 \
+            -U postgres -d jioghar_test -v app_password="$app_password" <<'SQL'
+          CREATE ROLE jioghar LOGIN PASSWORD :'app_password';
+          GRANT CONNECT ON DATABASE jioghar_test TO jioghar;
+          SQL
+
+          # Apply the versioned schema and test-account seeds in numeric order.
+          # The database/role creation scripts target jioghar_dev; CI already
+          # creates jioghar_test and its role explicitly above.
+          while IFS= read -r script; do
+            case "$(basename "$script")" in
+              0001_*|0002_*) continue ;;
+              0003_*|0004_*|0049_*) role=postgres ;;
+              *) role=jioghar ;;
+            esac
+            printf 'Applying %s\n' "$script"
+            docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 \
+              -U "$role" -d jioghar_test < "$script"
+          done < <(find database -type f -name '*.sql' | LC_ALL=C sort -t/ -k3,3)
+
+          # The API reads ConnectionStrings:DefaultConnection. Never use the
+          # development database or any hosted Supabase/Render credential here.
+          echo "ConnectionStrings__DefaultConnection=Host=127.0.0.1;Port=$PG_PORT;Database=jioghar_test;Username=jioghar;Password=$app_password" >> "$GITHUB_ENV"
       - name: Restore
         run: dotnet restore JioGhar.sln
       - name: Build
         run: dotnet build JioGhar.sln --no-restore --configuration Release
       - name: Test
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
         run: dotnet test JioGhar.sln --no-build --configuration Release
 
   frontend:

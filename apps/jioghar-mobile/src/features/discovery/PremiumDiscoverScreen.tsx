@@ -6,12 +6,12 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useQuery} from '@tanstack/react-query';
 import {jiogharMobileApi} from '../../shared/api/jiogharApi';
 import {AdvancedPage,FilterOption,LiveHome,SearchFilters,advancedQuery,changeIntent,hasAttributes,optionAvailable,chosen,chips,coverPhoto,emptySearch,needsAdvanced,readLegacyHomes,searchGroups,toggle,validSearch,validateAdvancedPage} from '../../shared/api/smartDiscovery';
-import {JioGharColors as C} from '../../shared/ui/tokens';
+import {JioGharColors as C, JioGharRadii as R, JioGharSpacing as S, JioGharTypography as T, JioGharTouchTarget as touch} from '../../shared/ui/tokens';
 import {Action,baseStyles as s,Copy,Failure,Heading,Loading,money,Panel} from '../../shared/ui/components';
 import {useI18n} from '../../shared/ui/locale';
 import {useFavorites} from './useFavorites';
 import {validComparison} from './discoveryRefinements';
-const categoryImages={Rent:require("../../../assets/images/category-rent.png"),Sale:require("../../../assets/images/category-buy.png"),Match:require("../../../assets/images/category-match.png")};
+const categoryImages={Rent:require("../../../assets/images/category-rent.jpg"),Sale:require("../../../assets/images/category-buy.jpg"),Match:require("../../../assets/images/category-match.jpg")};
 type SearchResult={rows:LiveHome[];total:number|null;basic:boolean;facets:AdvancedPage['facets']};
 let session={filters:emptySearch(),page:1,offset:0,showResults:false};
 export const ApprovedPhoto=memo(function ApprovedPhoto({listingId,hasMedia,probe=false}:{listingId:string;hasMedia?:number;probe?:boolean}){
@@ -54,7 +54,7 @@ export function PremiumDiscoverScreen(){
  const budget=(f:SearchFilters)=>f.min&&f.max&&validSearch(f)?money(Number(f.min)*100)+' – '+money(Number(f.max)*100):f.min||f.max?'Custom budget':'Any budget';
  const facet=(o:FilterOption)=>{const k=o.key==='types'?'byCategory':o.key==='furnishing'?'byFurnishing':o.key==='exactBhk'?'byBedrooms':null;return k?query.data?.facets[k]?.find(c=>c.key===o.value)?.count:undefined;};
  return <><FlatList ref={list} data={!showResults||query.isPending?[]:rows} keyExtractor={h=>h.id} style={s.scroll} contentContainerStyle={s.content} initialNumToRender={4} maxToRenderPerBatch={5} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==="ios"?"interactive":"on-drag"} decelerationRate="normal" scrollEventThrottle={160} onScroll={e=>{session.offset=e.nativeEvent.contentOffset.y;}}
- ListHeaderComponent={<View style={{gap:14}}>
+ ListHeaderComponent={<View style={{gap:S.component}}>
   {!showResults?<><View style={p.homeIntro}><Text accessibilityRole="header" style={p.homeTitle}>{t('home.titleLead')} <Text style={{color:C.primary}}>{t('home.titleAccent')}</Text></Text><Text style={p.homeCopy}>{t('home.subtitle')}</Text></View></>:<Action secondary label={t('common.back')} onPress={()=>{setShowResults(false);setDraft(applied);list.current?.scrollToOffset({offset:0,animated:false});}}/>}
   <Panel><View style={p.segment}><Action label={t('home.buy')} secondary={draft.intent!=='Sale'} onPress={()=>setDraft(f=>changeIntent(f,'Sale'))}/><Action label={t('home.rent')} secondary={draft.intent!=='Rent'} onPress={()=>setDraft(f=>changeIntent(f,'Rent'))}/></View>
   <Text style={s.label}>{t('home.serviceArea')}</Text><Action secondary label={draft.locality||t('home.allAreas')} onPress={()=>setPicker('area')}/>
@@ -93,30 +93,30 @@ export function PremiumDiscoverScreen(){
  </>;
 }
 const p=StyleSheet.create({
- homeIntro:{paddingTop:12,paddingBottom:3,gap:6,alignItems:"center"},homeTitle:{fontSize:30,fontWeight:"800",color:C.inkPrimary,textAlign:"center",letterSpacing:-.8},homeCopy:{fontSize:14,color:C.inkSecondary,textAlign:"center"},categoryArt:{height:68,borderRadius:8,overflow:"hidden"},ownerBanner:{padding:15,gap:8,backgroundColor:"#E7EEE3",borderRadius:13},
+ homeIntro:{paddingTop:S.separation,paddingBottom:S.micro,gap:S.related,alignItems:"flex-start"},homeTitle:{fontSize:T.display,fontWeight:"700",color:C.inkPrimary,textAlign:"left",letterSpacing:-.8},homeCopy:{fontSize:T.body,color:C.inkSecondary,textAlign:"left"},categoryArt:{width:112,height:96,borderRadius:R.control,overflow:"hidden"},ownerBanner:{padding:S.component,gap:S.related,backgroundColor:C.softSurface,borderRadius:R.card,borderLeftWidth:4,borderLeftColor:C.brandGold},
  hero:{backgroundColor:'#16483f',borderRadius:30,borderCurve:'continuous',padding:17,gap:13,overflow:'hidden',position:'relative',borderWidth:1,borderColor:'#276858'},
  heroGlow:{position:'absolute',width:290,height:290,borderRadius:160,right:-140,top:-110,backgroundColor:'#2a736050'},
  heroTitle:{fontWeight:'800',fontSize:35,lineHeight:39,color:'white',letterSpacing:-1.45},
  accent:{color:'#b9e6cc'},heroCopy:{color:'#e0f0e6',fontWeight:'500',fontSize:15},
  ideal:{backgroundColor:'#f7fdf8f2',borderRadius:21,borderCurve:'continuous',padding:13,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:'#ffffffbb'},
- idealTitle:{color:C.inkPrimary,fontSize:15,fontWeight:'700'},arrow:{backgroundColor:C.primary,color:'white',fontSize:23,borderRadius:22,width:42,height:42,textAlign:'center',lineHeight:42},
+ idealTitle:{color:C.inkPrimary,fontSize:T.body,fontWeight:'700',flexShrink:1},arrow:{backgroundColor:C.primary,color:'white',fontSize:23,borderRadius:22,width:42,height:42,textAlign:'center',lineHeight:42},
  heroImageWrap:{height:150,borderTopLeftRadius:50,borderTopRightRadius:20,borderBottomLeftRadius:20,borderBottomRightRadius:20,overflow:'hidden',position:'relative'},
  heroImageNote:{position:'absolute',bottom:9,left:10,backgroundColor:'#fffffff0',color:'#284f43',fontSize:11,paddingVertical:5,paddingHorizontal:10,borderRadius:999,overflow:'hidden'},
- ways:{flexDirection:'row',flexWrap:'wrap',gap:9},way:{flexGrow:1,flexBasis:105,borderWidth:1,borderColor:C.border,borderRadius:20,borderCurve:'continuous',padding:14,backgroundColor:'white',gap:5},
+ ways:{gap:S.component},way:{flexDirection:'row',alignItems:'center',minHeight:96,borderWidth:1,borderColor:C.border,borderRadius:R.card,borderCurve:'continuous',padding:S.related,backgroundColor:C.surface,gap:S.component},
  segment:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:5,backgroundColor:'#edf3ec',borderRadius:19,padding:5,alignSelf:'flex-start'},
  summary:{color:C.primary,fontSize:15,fontWeight:'700'},notice:{backgroundColor:'#f8faf4',borderColor:'#d9e4d5',borderWidth:1,borderRadius:19,borderCurve:'continuous',padding:14,gap:10},
  card:{backgroundColor:C.surface,borderWidth:1,borderColor:C.border,borderRadius:13,borderCurve:'continuous',marginTop:16,padding:8,...Platform.select({ios:{shadowColor:'#254331',shadowOpacity:.065,shadowRadius:12,shadowOffset:{width:0,height:5}},android:{elevation:2}})},
  photo:{height:210,position:'relative',borderRadius:9,borderCurve:'continuous',overflow:'hidden'},
  image:{width:'100%',height:'100%'},photoPlaceholder:{width:'100%',height:'100%',backgroundColor:'#e4eee4',alignItems:'center',justifyContent:'center',gap:8},placeholderIcon:{fontSize:42,color:'#6c8b7c'},
  imageNote:{position:'absolute',bottom:10,left:10,backgroundColor:'#fffffff0',color:'#284f43',fontSize:11,borderRadius:999,paddingVertical:6,paddingHorizontal:10,overflow:'hidden'},
- heart:{position:'absolute',right:12,top:12,width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:'#fffffff5',borderWidth:1,borderColor:'#ffffffbb'},heartText:{color:C.primary,fontSize:25},
- cardBody:{padding:13,gap:11},small:{fontSize:12,fontWeight:'500',color:C.inkSecondary},feature:{backgroundColor:C.successSurface,color:C.primary,paddingVertical:6,paddingHorizontal:10,borderRadius:999,overflow:'hidden',fontSize:12,fontWeight:'600'},
+ heart:{position:'absolute',right:8,top:8,width:touch,height:touch,borderRadius:R.pill,alignItems:'center',justifyContent:'center',backgroundColor:'#fffffff5',borderWidth:1,borderColor:'#ffffffbb'},heartText:{color:C.primary,fontSize:25},
+ cardBody:{padding:S.component,gap:S.related},small:{fontSize:T.caption,fontWeight:'500',color:C.inkSecondary},feature:{backgroundColor:C.successSurface,color:C.primary,paddingVertical:6,paddingHorizontal:10,borderRadius:999,overflow:'hidden',fontSize:12,fontWeight:'600'},
  overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'#142f2980'},
- sheet:{maxHeight:'90%',backgroundColor:'#fff',paddingHorizontal:18,paddingTop:12,borderTopLeftRadius:32,borderTopRightRadius:32,borderCurve:'continuous',gap:12,flexShrink:1},
+ sheet:{maxHeight:'90%',backgroundColor:'#fff',paddingHorizontal:S.component,paddingTop:S.component,borderTopLeftRadius:R.hero,borderTopRightRadius:R.hero,borderCurve:'continuous',gap:S.component,flexShrink:1},
  handle:{width:42,height:5,borderRadius:9,backgroundColor:'#bccfc1',alignSelf:'center'},sheetHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10,paddingBottom:6,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.border},
  sheetScroll:{flexShrink:1},sheetFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.border},
  range:{flexDirection:'row',gap:8},flex:{flex:1,minWidth:0},group:{borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.border,gap:3,paddingTop:14},
- check:{flexDirection:'row',alignItems:'center',gap:11,minHeight:44,paddingHorizontal:8,paddingVertical:5,borderRadius:13,borderCurve:'continuous'},checkOn:{backgroundColor:'#e7f1e8'},
- square:{width:22,height:22,borderRadius:7,borderCurve:'continuous',borderWidth:1,borderColor:'#95b4a2',alignItems:'center',justifyContent:'center'},squareOn:{backgroundColor:C.primary,borderColor:C.primary},squareDisabled:{backgroundColor:'#f1f2ee'},tick:{color:'white',fontSize:16,fontWeight:'800'},checkLabel:{fontSize:14,color:C.inkPrimary,flex:1},pendingLabel:{color:C.inkSecondary},pending:{color:'#586b60',fontSize:10,backgroundColor:'#f1f5f0',borderRadius:8,overflow:'hidden',paddingVertical:4,paddingHorizontal:6},
+ check:{flexDirection:'row',alignItems:'center',gap:S.related,minHeight:touch,paddingHorizontal:S.related,paddingVertical:S.related,borderRadius:R.control,borderCurve:'continuous'},checkOn:{backgroundColor:'#e7f1e8'},
+ square:{width:22,height:22,borderRadius:7,borderCurve:'continuous',borderWidth:1,borderColor:C.controlBorder,alignItems:'center',justifyContent:'center'},squareOn:{backgroundColor:C.primary,borderColor:C.primary},squareDisabled:{backgroundColor:'#f1f2ee'},tick:{color:'white',fontSize:16,fontWeight:'800'},checkLabel:{fontSize:T.body,color:C.inkPrimary,flex:1},pendingLabel:{color:C.inkSecondary},pending:{color:'#586b60',fontSize:10,backgroundColor:'#f1f5f0',borderRadius:8,overflow:'hidden',paddingVertical:4,paddingHorizontal:6},
  compare:{width:220,padding:16,gap:10,borderWidth:1,borderColor:C.border,borderRadius:21,borderCurve:'continuous'}
 });
