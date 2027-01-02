@@ -13,7 +13,7 @@ import {
   ComplianceStatusResponse, ComplianceItemDto, ComplianceExportDto,
   BuyerRequirementRecord, OtpChallengeResponse, SupportQueueItemDto,
   ListingDetailResponse, OfferSummaryDto, OwnerDraftProgress, PublicListingSummaryDto,
-  RiskQueueItemDto,
+  RiskQueueItemDto, ListingReviewQueueItemDto,
   ServiceZoneDto, NotificationDto, SupportTicketDto, OperationalSummaryDto, LenderDto, LenderChecklistDto, UtilityGuideDto, SavedFavoriteDto, BuyerRequirementRequest, AccountProfileDto, DeletionRequestResult, RepresentativeCapacityDto, MasterLookupDto, AuditEventDto, ServicePlanDto
 } from 'models';
 
@@ -217,6 +217,10 @@ export class JioGharApiClient {
       `${this.baseUrl}/api/v1/listings`,
       payload
     );
+  }
+
+  getListingReviewQueue(): Observable<ListingReviewQueueItemDto[]> {
+    return this.http.get<ListingReviewQueueItemDto[]>(this.baseUrl+'/api/v1/listings/review-queue');
   }
 
   getRiskQueue(): Observable<RiskQueueItemDto[]> {
