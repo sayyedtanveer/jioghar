@@ -13,7 +13,7 @@ public sealed class OtpChallengeCodeService
 {
     private const string QaChallengePrefix = "QA:v1:";
     private readonly bool _development;
-    private readonly string? _qaTarget;
+    private readonly HashSet<string> _qaTargets = new(StringComparer.Ordinal);
     private readonly byte[]? _qaCode;
 
     public OtpChallengeCodeService(IHostEnvironment environment, IConfiguration configuration)
@@ -25,12 +25,18 @@ public sealed class OtpChallengeCodeService
         if (!environment.IsEnvironment("QA") || !configuration.GetValue<bool>("Security:QaOtp:Enabled"))
             return;
 
-        var target = configuration["Security:QaOtp:Target"];
+        // Retain the existing configuration key and legacy single-target format.
+        // Explicit comma-separated targets allow independent test accounts to
+        // exercise maker/checker workflows without changing OTP configuration.
+        var targets = configuration["Security:QaOtp:Target"]?.Split(',', StringSplitOptions.TrimEntries);
         var code = configuration["Security:QaOtp:Code"];
-        if (!IsIndianMobile(target) || code is null || code.Length != 6 || !code.All(char.IsAsciiDigit))
-            throw new InvalidOperationException("QA OTP is enabled but its configuration is invalid. Set a valid exact mobile target and six-digit secret.");
+        if (targets is null || targets.Length is < 1 or > 10 ||
+            targets.Any(target => !IsIndianMobile(target)) ||
+            targets.Distinct(StringComparer.Ordinal).Count() != targets.Length ||
+            code is null || code.Length != 6 || !code.All(char.IsAsciiDigit))
+            throw new InvalidOperationException("QA OTP is enabled but its configuration is invalid. Set one to ten distinct exact mobile targets and a six-digit secret.");
 
-        _qaTarget = target;
+        _qaTargets.UnionWith(targets);
         _qaCode = Encoding.UTF8.GetBytes(code);
     }
 
@@ -62,7 +68,7 @@ public sealed class OtpChallengeCodeService
     }
 
     private bool IsQaTarget(string normalizedTarget) =>
-        _qaTarget is not null && string.Equals(_qaTarget, normalizedTarget, StringComparison.Ordinal);
+        _qaTargets.Contains(normalizedTarget);
 
     private static bool IsIndianMobile(string? target)
     {
