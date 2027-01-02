@@ -44,3 +44,8 @@
 6. `qa-security.md` — Cross-platform E2E, real DB tests, security/privacy, `BAT`/`DWF`/`TAT`/`MAT` verification.
 7. `devops-engineer.md` — Native Windows scripts, CI matrices, Android AAB / iOS EAS builds, runbooks.
 8. `ux-architect.md` — Cross-channel IA (`UX-001`..`062`, `S-063`..`078`, `M-001`..`008`), WCAG 2.2 AA, native mobile UX.
+
+## 3. Approved Premium UI/UX Design Standards (2027)
+- Preserve BRD V3.2, existing API contracts, server-enforced workflow semantics, auth/RBAC, accessibility and approved layouts. Emerald `#136B60`, Warm Ivory `#F7F7F2`, decorative Champagne Gold `#C49B63` (60/30/10 design balance, not literal pixel coverage); readable ink `#142D35` and muted `#52666B`. Gold is never a verification claim, semantic status, or low-contrast text.
+- Reuse Angular `--jg-*` and React Native `JioGhar*` tokens. Base spacing 4/8/16/24/32/48/64; four type roles (display, heading, body, caption), natural wrapping, EN/HI/MR and dynamic type. Target 44px web/48dp native controls, keyboard/focus support and reduced motion.
+- Use controlled elevation, realistic illustrative category photography (not listing evidence), at most 12px selective web blur; use opaque native/fallback surfaces. Keep staff tables legible and opaque. Only server-approved property media and actual authorized metrics/permissions are permitted.
